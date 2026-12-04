@@ -1,5 +1,30 @@
 # Microsoft Sentinel-Style SIEM Investigation & Detection
 
+![Project](https://img.shields.io/badge/Project-SOC_Investigation-blue)
+![Environment](https://img.shields.io/badge/Environment-Simulation-orange)
+![Language](https://img.shields.io/badge/Language-KQL-0078D4)
+![Framework](https://img.shields.io/badge/Framework-MITRE_ATT%26CK-red)
+
+## Executive Summary
+
+| Investigation Metric | Result |
+|---|---|
+| Failed Authentication Attempts | 11 |
+| Suspicious Successful Sign-ins | 1 |
+| Affected Accounts Identified | 1 |
+| Confirmed Externally Forwarded Emails | 6 |
+| KQL Investigation and Detection Queries | 5 |
+| Initial Incident Severity | Medium |
+| Final Incident Severity | High |
+
+**Outcome:** Identified a simulated Microsoft 365 account compromise involving unauthorized access to sensitive financial information and confirmed external email disclosure. Documented containment actions, escalation recommendations, and detection logic to identify similar authentication patterns.
+
+**Core Competencies:** SIEM Investigation · KQL · Incident Response · Threat Detection · Microsoft 365 Security · MITRE ATT&CK
+
+[View Incident Report](report/siem-incident-report.pdf) | [Investigation Notes](analysis/investigation-notes.md) | [KQL Queries](queries) | [Synthetic Evidence](logs)
+
+---
+
 ## Project Overview
 
 This project demonstrates a simulated Security Operations Center (SOC) investigation involving suspicious authentication activity, Microsoft 365 account compromise, sensitive data access, and external email forwarding.
@@ -97,9 +122,11 @@ The investigation confirmed exposure of internal business information, employee 
 
 ### 6. Contain and Escalate
 
-The compromised account was disabled, active sessions were revoked, credentials were reset, and evidence associated with the unauthorized forwarding rule was preserved before the rule was removed.
+The simulated containment workflow included disabling the compromised account, revoking active sessions, resetting credentials, and preserving evidence associated with the unauthorized forwarding rule before removing it.
 
-The incident was escalated to appropriate security, Finance, Legal/Compliance, incident response, and business stakeholders.
+The escalation plan identified appropriate security, Finance, Legal/Compliance, incident response, and business stakeholders.
+
+These actions represent documented incident response procedures within the simulated scenario rather than changes performed against a live Microsoft 365 environment.
 
 ## KQL Investigation Queries
 
@@ -136,9 +163,11 @@ Observed activity was mapped to MITRE ATT&CK based on the behaviors supported by
 
 | Technique | Name | Observed Behavior |
 |---|---|---|
-| `T1110` | Brute Force | Repeated password attempts occurred before the successful authentication |
+| `T1110` | Brute Force | Repeated failed authentication attempts followed by a successful sign-in were consistent with suspected brute-force activity |
 | `T1114` | Email Collection | The compromised mailbox was searched, emails were opened, and attachments were downloaded |
 | `T1114.003` | Email Forwarding Rule | An unauthorized forwarding rule sent organizational email to an external address |
+| `T1078.004` | Valid Accounts: Cloud Accounts | A compromised Microsoft 365 account was used to access mailbox and SharePoint resources |
+
 
 The SharePoint file download confirmed unauthorized collection of sensitive financial information. However, the available evidence did not establish whether that downloaded file was subsequently transferred through an additional exfiltration mechanism.
 
