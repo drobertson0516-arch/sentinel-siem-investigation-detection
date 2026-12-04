@@ -1,53 +1,80 @@
-// Project 4: Microsoft Sentinel SIEM Investigation & Detection
+
+// Project 4: Microsoft Sentinel-Style SIEM Investigation & Detection
 // Query 05: Failed Sign-ins Followed by Successful Authentication
 //
 // Purpose:
-// Detect multiple failed authentication attempts against the same
-// user from the same source IP followed by a successful authentication.
+// Detect repeated failed authentication attempts against the same
+// user from the same source IP within the 15 minutes preceding
+// a successful authentication.
 //
-// Detection Logic:
-// - 5 or more failed sign-ins
-// - Same user and source IP
-// - Activity grouped within a 15-minute window
-// - Successful authentication occurs after the failed attempts
-// - Device is unmanaged OR location is unusual
-//
-// Detection Engineering Notes:
-// A threshold of 5 failed attempts was selected as a starting point
-// to balance detection sensitivity with potential false positives.
-// Legitimate travel, approved temporary devices, corporate VPNs,
-// and known network addresses should be considered during alert triage.
-//
-// Training Note:
-// This project uses synthetic telemetry in a Microsoft Sentinel-style
-// environment for cybersecurity portfolio and training purposes.
+// Environment:
+// Synthetic telemetry using a simplified training schema.
+// Production Microsoft Sentinel deployments require schema
+// adaptation, validation, and detection tuning.
 
-SigninLogs
-| extend LocationStatus =
-    iff(Location == "Orlando, US", "Normal", "Unusual")
-| extend DeviceStatus =
-    iff(IsManaged == false, "Unmanaged", "Managed")
+// Configurable detection parameters
+let FailureThreshold = 5;
+let DetectionWindow = 15m;
+let NormalLocation = "Orlando, US";
+
+// Identify failed authentication events
+let FailedSignins =
+    SigninLogs
+    | where ResultType != "0"
+    | project
+        UserPrincipalName,
+        IPAddress,
+        FailureTime = TimeGenerated;
+
+// Identify successful authentication events
+// and evaluate contextual risk indicators
+let SuccessfulSignins =
+    SigninLogs
+    | where ResultType == "0"
+    | extend LocationStatus = case(
+        isempty(Location), "Unknown",
+        Location == NormalLocation, "Normal",
+        "Unusual"
+    )
+    | extend DeviceStatus = case(
+        isnull(IsManaged), "Unknown",
+        IsManaged == false, "Unmanaged",
+        "Managed"
+    )
+    | where DeviceStatus == "Unmanaged"
+        or LocationStatus == "Unusual"
+    | project
+        UserPrincipalName,
+        IPAddress,
+        SuccessTime = TimeGenerated,
+        DeviceStatus,
+        LocationStatus;
+
+// Correlate failures with successful authentication
+SuccessfulSignins
+| join kind=inner (FailedSignins)
+    on UserPrincipalName, IPAddress
+| where FailureTime < SuccessTime
+| where FailureTime >= SuccessTime - DetectionWindow
 | summarize
-    FailedAttempts = countif(ResultType != "0"),
-    SuccessfulAttempts = countif(ResultType == "0"),
-    LastFailedAttempt = maxif(TimeGenerated, ResultType != "0"),
-    FirstSuccessfulAttempt = minif(TimeGenerated, ResultType == "0")
+    FailedAttempts = count(),
+    FirstFailedAttempt = min(FailureTime),
+    LastFailedAttempt = max(FailureTime)
     by UserPrincipalName,
        IPAddress,
-       LocationStatus,
+       SuccessTime,
        DeviceStatus,
-       bin(TimeGenerated, 15m)
-| where FailedAttempts >= 5
-| where SuccessfulAttempts >= 1
-| where FirstSuccessfulAttempt > LastFailedAttempt
-| where DeviceStatus == "Unmanaged"
-    or LocationStatus == "Unusual"
+       LocationStatus
+| where FailedAttempts >= FailureThreshold
+| extend AttackDuration = SuccessTime - FirstFailedAttempt
 | project
     UserPrincipalName,
     IPAddress,
     FailedAttempts,
+    FirstFailedAttempt,
     LastFailedAttempt,
-    FirstSuccessfulAttempt,
+    SuccessTime,
+    AttackDuration,
     DeviceStatus,
     LocationStatus
-| order by FirstSuccessfulAttempt desc
+| order by SuccessTime desc
