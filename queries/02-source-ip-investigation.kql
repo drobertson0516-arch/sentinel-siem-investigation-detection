@@ -1,4 +1,5 @@
-// Project 4: Microsoft Sentinel SIEM Investigation & Detection
+
+// Project 4: Microsoft Sentinel-Style SIEM Investigation & Detection
 // Query 02: Suspicious Source IP Investigation
 //
 // Purpose:
@@ -6,20 +7,28 @@
 // M. Lopez alert appears in authentication activity for other users.
 //
 // Investigative Question:
-// Is 45.83.64.19 associated with normal Northstar authentication
-// activity, or is it isolated to the affected account?
+// Is the suspicious source IP associated with other accounts
+// or isolated to the affected account within the available telemetry?
 //
 // Training Note:
 // This project uses synthetic telemetry in a Microsoft Sentinel-style
 // environment for cybersecurity portfolio and training purposes.
+// Column names and result values match the synthetic dataset.
 
+// Investigation parameter
+let SuspiciousIP = "45.83.64.19";
+
+// Investigate authentication activity across all users
 SigninLogs
-| where IPAddress == "45.83.64.19"
+| where IPAddress == SuspiciousIP
 | project
     TimeGenerated,
     UserPrincipalName,
     IPAddress,
     Location,
+    DeviceId,
+    OperatingSystem,
+    IsManaged,
     AppDisplayName,
     ResultType
 | order by TimeGenerated desc
