@@ -100,6 +100,33 @@ Potential legitimate causes of suspicious authentication patterns include:
 
 Additional identity and device context should be reviewed before concluding that an account has been compromised.
 
+## Reproducing the Test Results
+
+The automated Python test script is included in this repository.
+
+[View Python Detection Test Script](test_detection.py)
+
+To reproduce the validation results, run the following command from the repository root:
+
+```bash
+python analysis/test_detection.py
+```
+
+### Requirements
+
+- Python 3
+- No external packages required
+
+### Verified Execution Results
+
+- Tests executed: 12
+- Tests passed: 12
+- Tests failed: 0
+
+The script uses Python's built-in unittest framework to evaluate positive and negative detection scenarios using reconstructed and generated synthetic authentication records.
+
+This validates the modeled detection logic, not native KQL execution or production Microsoft Sentinel performance.
+
 ## Known Limitations
 
 - Testing was performed using synthetic data.
