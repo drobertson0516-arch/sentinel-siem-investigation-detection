@@ -1,9 +1,10 @@
-// Project 4: Microsoft Sentinel SIEM Investigation & Detection
+
+// Project 4: Microsoft Sentinel-Style SIEM Investigation & Detection
 // Query 03: Device Investigation
 //
 // Purpose:
 // Compare device information associated with the suspicious
-// authentication against the affected user's recent sign-in activity.
+// authentication against the affected user's historical activity.
 //
 // Investigative Question:
 // Did the suspicious authentication originate from a device normally
@@ -12,13 +13,37 @@
 // Training Note:
 // This project uses synthetic telemetry in a Microsoft Sentinel-style
 // environment for cybersecurity portfolio and training purposes.
+// Column names and result values match the synthetic dataset.
 
+// Investigation parameters
+let TargetUser = "mlopez@northstarfinancial.com";
+let IncidentStart = datetime(2026-10-01 08:31:00);
+
+// Compare historical and incident-related device activity
 SigninLogs
-| where UserPrincipalName == "mlopez@northstarfinancial.com"
-| project
-    TimeGenerated,
-    IPAddress,
-    Location,
-    DeviceDetail,
-    ResultType
-| order by TimeGenerated desc
+| where UserPrincipalName == TargetUser
+| extend ActivityPeriod = iff(
+    TimeGenerated < IncidentStart,
+    "Historical Activity",
+    "Incident Period"
+)
+| extend DeviceStatus = case(
+    isnull(IsManaged), "Unknown",
+    IsManaged == false, "Unmanaged",
+    "Managed"
+)
+| summarize
+    TotalAttempts = count(),
+    FailedAttempts = countif(ResultType == "Failure"),
+    SuccessfulAttempts = countif(ResultType == "Success"),
+    FirstSeen = min(TimeGenerated),
+    LastSeen = max(TimeGenerated)
+    by ActivityPeriod,
+       UserPrincipalName,
+       DeviceId,
+       OperatingSystem,
+       DeviceStatus,
+       IPAddress,
+       Location
+| order by FirstSeen asc
+
