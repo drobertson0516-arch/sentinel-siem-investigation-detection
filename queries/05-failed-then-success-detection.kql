@@ -9,6 +9,7 @@
 //
 // Environment:
 // Synthetic telemetry using a simplified training schema.
+// ResultType uses "Failure" and "Success" in this dataset.
 // Production Microsoft Sentinel deployments require schema
 // adaptation, validation, and detection tuning.
 
@@ -20,7 +21,7 @@ let NormalLocation = "Orlando, US";
 // Identify failed authentication events
 let FailedSignins =
     SigninLogs
-    | where ResultType != "0"
+    | where ResultType == "Failure"
     | project
         UserPrincipalName,
         IPAddress,
@@ -30,7 +31,7 @@ let FailedSignins =
 // and evaluate contextual risk indicators
 let SuccessfulSignins =
     SigninLogs
-    | where ResultType == "0"
+    | where ResultType == "Success"
     | extend LocationStatus = case(
         isempty(Location), "Unknown",
         Location == NormalLocation, "Normal",
@@ -66,7 +67,7 @@ SuccessfulSignins
        DeviceStatus,
        LocationStatus
 | where FailedAttempts >= FailureThreshold
-| extend AttackDuration = SuccessTime - FirstFailedAttempt
+| extend SequenceDuration = SuccessTime - FirstFailedAttempt
 | project
     UserPrincipalName,
     IPAddress,
@@ -74,7 +75,7 @@ SuccessfulSignins
     FirstFailedAttempt,
     LastFailedAttempt,
     SuccessTime,
-    AttackDuration,
+    SequenceDuration,
     DeviceStatus,
     LocationStatus
 | order by SuccessTime desc
