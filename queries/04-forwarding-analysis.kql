@@ -1,4 +1,5 @@
-// Project 4: Microsoft Sentinel SIEM Investigation & Detection
+
+// Project 4: Microsoft Sentinel-Style SIEM Investigation & Detection
 // Query 04: External Email Forwarding Analysis
 //
 // Purpose:
@@ -6,19 +7,39 @@
 // compromised M. Lopez mailbox and summarize messages by destination.
 //
 // Investigative Question:
-// How many messages were forwarded externally, and where were they sent?
+// How many messages were forwarded externally, where were they
+// sent, and what business information may have been exposed?
 //
 // Training Note:
 // This project uses synthetic telemetry in a Microsoft Sentinel-style
 // environment for cybersecurity portfolio and training purposes.
+// Column names and operation values match the synthetic dataset.
+// OfficeActivity represents the synthetic forwarding dataset,
+// not a validated production Microsoft 365 audit schema.
 
+// Investigation parameter
+let TargetUser = "mlopez@northstarfinancial.com";
+
+// Investigate external email forwarding activity
 OfficeActivity
-| where UserId == "mlopez@northstarfinancial.com"
+| where UserPrincipalName == TargetUser
 | where Operation == "ExternalForward"
-| where ForwardingAddress != ""
+| where isnotempty(ForwardingAddress)
 | summarize
     ForwardedMessages = count(),
     FirstForward = min(TimeGenerated),
-    LastForward = max(TimeGenerated)
-    by ForwardingAddress
+    LastForward = max(TimeGenerated),
+    MessageSubjects = make_set(Subject),
+    ForwardingDetails = make_set(Details)
+    by UserPrincipalName, ForwardingAddress
+| extend ForwardingDuration = LastForward - FirstForward
+| project
+    UserPrincipalName,
+    ForwardingAddress,
+    ForwardedMessages,
+    FirstForward,
+    LastForward,
+    ForwardingDuration,
+    MessageSubjects,
+    ForwardingDetails
 | order by ForwardedMessages desc
