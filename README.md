@@ -77,7 +77,7 @@ Post-authentication analysis identified the following activity:
 - Emails related to vendor payments and payroll were opened.
 - Vendor payment and employee payroll attachments were downloaded.
 - SharePoint and the Finance/Accounts Payable folder were accessed.
-- `Vendor_Banking_Information.xlsx`, containing full vendor routing and bank account numbers, was downloaded.
+- `Vendor_Banking_Information.xlsx` was downloaded. The synthetic scenario identifies this document as containing sensitive vendor banking information, including routing and account numbers.
 - An unauthorized external mailbox forwarding rule was created.
 - Six organizational emails were confirmed as forwarded to an external address.
 - Forwarded messages included an accounts-payable approval request and a vendor bank-change request.
@@ -116,9 +116,11 @@ The investigation identified mailbox searches, email access, attachment download
 
 ### 5. Determine Scope and Impact
 
-Downloaded documents and externally forwarded messages were reviewed to determine the type and sensitivity of information involved.
+Synthetic activity logs, forwarding records, and scenario-defined document contents were evaluated to determine the sensitivity and potential impact of the accessed information.
 
-The investigation confirmed exposure of internal business information, employee PII and payroll information, vendor banking information, and organizational email.
+The logs confirmed file downloads and external email disclosure. Scenario-defined document contents indicated potential exposure of internal business information, employee PII, payroll information, and vendor banking information.
+
+Detailed spreadsheet contents were not independently verified. The available authentication dataset also contains records for only one user, limiting organization-wide scope assessment.
 
 ### 6. Contain and Escalate
 
@@ -248,6 +250,8 @@ sentinel-siem-investigation-detection/
 - Event correlation
 - Incident scoping and impact assessment
 - Detection engineering
+- Python scripting and automated unit testing
+- Detection logic validation using synthetic test scenarios
 - False-positive analysis and detection tuning
 - MITRE ATT&CK mapping
 - Incident containment and escalation
