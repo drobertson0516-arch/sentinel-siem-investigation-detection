@@ -146,7 +146,7 @@ The final detection query was designed to identify:
 
 - Five or more failed authentication attempts
 - Same user and source IP
-- Activity within a 15-minute window
+- Failed authentication attempts within a rolling 15-minute window preceding each successful authentication
 - Successful authentication occurring after the failed attempts
 - Unmanaged device **OR** unusual geographic location
 
@@ -155,6 +155,45 @@ The five-attempt threshold was selected as a starting point to balance detection
 Potential legitimate causes such as corporate VPN usage, approved travel, password-entry mistakes, known network addresses, and authorized temporary devices should be considered during alert triage.
 
 > **Schema Note:** The KQL files represent Microsoft Sentinel-style investigation and detection logic for this synthetic training project. The included CSV evidence uses a simplified portfolio schema, while production Microsoft Sentinel and Microsoft Entra data may use different field structures and data types. The queries therefore demonstrate the investigation logic and KQL concepts rather than claiming direct execution against the included CSV files or a live tenant.
+
+## Detection Engineering & Validation
+
+The authentication detection was refined through an iterative detection engineering process to improve event correlation, reduce potential false negatives, and align the query with the synthetic evidence schema.
+
+The original fixed 15-minute time intervals were replaced with a rolling 15-minute lookback to identify qualifying authentication sequences that cross fixed time boundaries.
+
+### Automated Detection Testing
+
+An equivalent Python implementation was developed to evaluate the intended detection logic using 12 synthetic test scenarios.
+
+| Validation Metric | Result |
+|---|---|
+| Total Test Cases | 12 |
+| Passed | 12 |
+| Failed | 0 |
+| Positive Detection Scenarios | 6 |
+| Negative Detection Scenarios | 6 |
+| Synthetic Test Pass Rate | 100% |
+
+Test scenarios included threshold validation, authentication sequencing, time-window boundaries, user and source IP correlation, device management status, and geographic anomalies.
+
+### Reproduce the Results
+
+Run the following command from the repository root:
+
+```bash
+python analysis/test_detection.py
+```
+
+No external Python packages are required.
+
+### Supporting Documentation
+
+- [Detection Engineering & Validation](analysis/detection-testing.md)
+- [Automated Python Test Script](analysis/test_detection.py)
+- [KQL Detection Query](queries/05-failed-then-success-detection.kql)
+
+> **Validation Disclaimer:** Automated testing validates the modeled detection logic using synthetic data. Native KQL execution and production Microsoft Sentinel performance have not been validated. The test pass rate applies only to the defined synthetic scenarios.
 
 
 ## MITRE ATT&CK Mapping
@@ -179,7 +218,9 @@ Separately, six mailbox messages were confirmed as forwarded to an external addr
 sentinel-siem-investigation-detection/
 ├── README.md
 ├── analysis/
-│   └── investigation-notes.md
+│   ├── investigation-notes.md
+│   ├── detection-testing.md
+│   └── test_detection.py
 ├── logs/
 │   ├── signin-logs.csv
 │   ├── m365-activity.csv
