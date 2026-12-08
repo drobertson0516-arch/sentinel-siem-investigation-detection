@@ -62,6 +62,14 @@ No authentication activity from other Northstar users was identified from this s
 
 This finding increased the level of suspicion but did not independently establish that the source IP was malicious.
 
+### Evidence Limitations
+
+- The available authentication dataset contains records for only one user. Organization-wide compromise cannot be ruled out.
+- The historical authentication baseline consists of five successful sign-ins across two days.
+- The historical IP address is a private IPv4 address used in the simplified synthetic dataset.
+- The synthetic timestamps do not specify a time zone.
+- An unknown device identifier does not establish whether all suspicious events originated from the same physical device.
+
 ## Device Investigation
 
 Device information associated with the suspicious authentication was compared against the user's recent authentication baseline.
@@ -92,16 +100,22 @@ The investigation identified the following activity:
 - 8:52 AM — `Vendor_Payment_Schedule_Q3.xlsx` downloaded
 - 8:55 AM — Email titled "October Payroll Processing" opened
 - 8:57 AM — `October_Payroll.xlsx` downloaded
+- 8:57:30 AM — External mailbox forwarding rule created
+- 8:58:14 AM — First email forwarded externally
 - 9:01 AM — SharePoint accessed
 - 9:03 AM — Finance/Accounts Payable folder accessed
 - 9:06 AM — `Vendor_Banking_Information.xlsx` downloaded
-- 9:09 AM — External mailbox forwarding rule created
+- 9:12 AM — Unauthorized session remained active
+- 9:13:08 AM — Final recorded email forwarded externally
+
 
 This activity demonstrated that the unauthorized session progressed beyond account access and included the collection of business and financial information.
 
 ## Sensitive Data Assessment
 
-The contents of the accessed and downloaded files were reviewed to determine the sensitivity and potential impact of the exposed information.
+The synthetic investigation scenario defines the contents of the accessed and downloaded files to support data sensitivity and impact assessment.
+
+The activity logs establish that the files were downloaded. The detailed file contents described below are scenario-defined information rather than independently verified spreadsheet evidence.
 
 ### Vendor_Payment_Schedule_Q3.xlsx
 
@@ -184,7 +198,7 @@ Containment did not reduce the severity of the incident because the assessment r
 
 ## Containment and Response
 
-Immediate containment actions included:
+The simulated incident response workflow included the following containment actions. These represent documented response procedures rather than actions performed against a live Microsoft 365 environment:
 
 - Disabled the compromised M. Lopez account
 - Revoked active sessions and authentication access
@@ -228,6 +242,12 @@ An unauthorized mailbox forwarding rule was created to send incoming messages to
 
 Six messages were confirmed as externally forwarded before containment.
 
+### T1078.004 — Valid Accounts: Cloud Accounts
+
+The compromised Microsoft 365 account was used to access Exchange Online and SharePoint resources.
+
+This behavior is consistent with the abuse of valid cloud account credentials to obtain unauthorized access to organizational resources.
+
 ### Additional Collection and External Disclosure
 
 The unauthorized session accessed the Finance/Accounts Payable SharePoint folder and downloaded `Vendor_Banking_Information.xlsx`, which contained full vendor routing and bank account information.
@@ -240,26 +260,60 @@ Separately, six mailbox messages were confirmed as forwarded to an external addr
 
 Following the investigation, detection logic was developed to identify similar authentication patterns in the future.
 
-The detection was designed to identify:
+The revised detection was designed to identify:
 
-- Five or more failed authentication attempts within a 15-minute window
-- Attempts involving the same user and source IP
-- A successful authentication occurring after the failed attempts
-- An unmanaged device OR an unusual geographic location
+- Five or more failed authentication attempts.
+- Attempts involving the same user and source IP.
+- Failed attempts within a rolling 15-minute window preceding each successful authentication.
+- An unmanaged device OR an unusual geographic location associated with the successful authentication.
 
 A five-attempt threshold was selected as a starting point to balance detection sensitivity with potential false positives.
 
+### Detection Refinement
+
+The original detection used fixed 15-minute time intervals. This introduced a potential false-negative condition when related authentication events crossed a fixed time boundary.
+
+The revised query correlates each successful authentication with preceding failed attempts using a rolling lookback window.
+
+The query was also updated to align with the synthetic authentication schema and explicitly distinguish unknown device and location information.
+
+### Detection Validation
+
+A Python test script and 12 synthetic test scenarios were developed to evaluate the intended detection logic.
+
+The test scenarios address:
+
+- Authentication failure thresholds.
+- Rolling time-window boundaries.
+- Authentication event sequencing.
+- User and source IP correlation.
+- Device management status.
+- Geographic anomalies.
+- Positive and negative detection conditions.
+
+The automated tests model the intended detection logic rather than executing native KQL.
+
+### False-Positive Considerations
+
 The detection should be enriched with additional organizational context when available, including:
 
-- Known corporate devices and asset inventory
-- Corporate and approved VPN IP ranges
-- Historical user authentication patterns
-- Known network addresses
-- Approved employee travel information
+- Known corporate devices and asset inventory.
+- Corporate and approved VPN IP ranges.
+- Historical user authentication patterns.
+- Known network addresses.
+- Approved employee travel information.
 
-Legitimate travel, VPN usage, password-entry mistakes, and authorized temporary devices could produce activity matching portions of the detection logic. Alerts should therefore be treated as investigative leads rather than automatic confirmation of compromise.
+Alerts should be treated as investigative leads rather than automatic confirmation of compromise.
 
 Separate detection logic may also be appropriate for high-volume failed authentication activity that does not result in a successful login.
+
+### Supporting Files
+
+- [KQL Detection Query](../queries/05-failed-then-success-detection.kql)
+- [Detection Testing Documentation](detection-testing.md)
+- [Automated Python Test Script](test_detection.py)
+
+Native KQL execution, production schema compatibility, and large-scale detection performance remain unvalidated.
 
 ## Final Analyst Conclusion
 
